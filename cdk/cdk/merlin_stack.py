@@ -1,6 +1,8 @@
 from collections.abc import Mapping
+from inspect import cleandoc
 
 from aws_cdk import Stack
+from aws_cdk.aws_apigateway import RestApi, Resource, Method, Integration, LambdaIntegration, PassthroughBehavior, IntegrationResponse, MethodResponse, Model
 from aws_cdk.aws_lambda import Code, Function, Runtime
 from aws_cdk.aws_s3 import Bucket
 from aws_cdk.aws_dynamodb import TableV2, Attribute, AttributeType
@@ -18,6 +20,7 @@ class MerlinStack(Stack):
 
         self._db = self._create_db()
         self._create_lambdas()
+        self._create_api()
 
     def _get_bucket(self) -> Bucket:
         return Bucket.from_bucket_attributes(self, "Bucket",
@@ -38,7 +41,7 @@ class MerlinStack(Stack):
 
     def _create_lambdas(self):
         self._create_postMessage()
-        self._create_getMessages()
+        self._getMessages_lambda = self._create_getMessages()
 
     def _create_postMessage(self) -> Function:
         function = self._create_postMessage_function()
@@ -82,3 +85,63 @@ class MerlinStack(Stack):
         return {
             'MESSAGES_TABLE': self._db.table_name,
         }
+
+    def _create_api(self) -> RestApi:
+        api = RestApi(self, "Api",
+        )
+        api_resource = api.root.add_resource('api')
+        v1_resource = api_resource.add_resource('v1')
+        game_resource = v1_resource.add_resource('{game}')
+        messages_resource = game_resource.add_resource('messages')
+        self._create_messages_get(messages_resource)
+        self._create_messages_post(messages_resource)
+
+    def _create_messages_get(self, messages_resource: Resource) -> Method:
+        return messages_resource.add_method("GET",
+            integration = self._messages_get_integration(),
+            request_parameters = {
+                'method.request.path.game' : True,
+                'method.request.querystring.start' : False,
+                'method.request.querystring.end' : False,
+            },
+            method_responses=[self._messages_get_method_response()],
+        )
+
+    def _messages_get_integration(self) -> Integration:
+        return LambdaIntegration(
+            self._getMessages_lambda,
+            proxy = False,
+            passthrough_behavior = PassthroughBehavior.NEVER,
+            request_parameters = {
+                'integration.request.path.game': 'method.request.path.game',
+                'integration.request.querystring.start': 'method.request.querystring.start',
+                'integration.request.querystring.end': 'method.request.querystring.end',
+            },
+            request_templates = {
+                'application/json': cleandoc('''
+                    {
+                        "game": "$input.params('game')",
+                        "start": "$input.params('start')",
+                        "end": "$input.params('end')"
+                    }
+                '''),
+            },
+            integration_responses=[self._messages_get_integration_response()],
+        )
+
+    def _messages_get_integration_response(self):
+        return IntegrationResponse(
+            status_code='200',
+        )
+
+    def _messages_get_method_response(self):
+        return MethodResponse(
+            status_code='200',
+            response_models={
+                'application/json': Model.EMPTY_MODEL,
+            },
+        )
+
+    def _create_messages_post(self, messages_resource: Resource) -> Method:
+        return messages_resource.add_method("POST",
+        )
