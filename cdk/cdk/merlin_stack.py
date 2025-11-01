@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from inspect import cleandoc
 
 from aws_cdk import Stack
-from aws_cdk.aws_apigateway import RestApi, Resource, Method, Integration, LambdaIntegration, PassthroughBehavior, IntegrationResponse, MethodResponse
+from aws_cdk.aws_apigateway import RestApi, Resource, Method, Integration, LambdaIntegration, PassthroughBehavior, IntegrationResponse, MethodResponse, Model
 from aws_cdk.aws_lambda import Code, Function, Runtime
 from aws_cdk.aws_s3 import Bucket
 from aws_cdk.aws_dynamodb import TableV2, Attribute, AttributeType
@@ -137,6 +137,9 @@ class MerlinStack(Stack):
     def _messages_get_method_response(self):
         return MethodResponse(
             status_code='200',
+            response_models={
+                'application/json': Model.EMPTY_MODEL,
+            },
         )
 
     def _create_messages_post(self, messages_resource: Resource) -> Method:
