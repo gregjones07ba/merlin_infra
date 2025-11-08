@@ -40,7 +40,7 @@ class MerlinStack(Stack):
         )
 
     def _create_lambdas(self):
-        self._create_postMessage()
+        self._postMessage_lambda = self._create_postMessage()
         self._getMessages_lambda = self._create_getMessages()
 
     def _create_postMessage(self) -> Function:
@@ -98,12 +98,12 @@ class MerlinStack(Stack):
 
     def _create_messages_get(self, messages_resource: Resource) -> Method:
         return messages_resource.add_method("GET",
-            integration = self._messages_get_integration(),
             request_parameters = {
                 'method.request.path.game' : True,
                 'method.request.querystring.start' : False,
                 'method.request.querystring.end' : False,
             },
+            integration = self._messages_get_integration(),
             method_responses=[self._messages_get_method_response()],
         )
 
@@ -144,4 +144,44 @@ class MerlinStack(Stack):
 
     def _create_messages_post(self, messages_resource: Resource) -> Method:
         return messages_resource.add_method("POST",
+            request_parameters = {
+                'method.request.path.game' : True,
+            },
+            request_models={
+                'application/json': Model.EMPTY_MODEL,
+            },
+            integration = self._messages_post_integration(),
+            method_responses=[self._messages_post_method_response()],
+        )
+
+    def _messages_post_integration(self) -> Integration:
+        return LambdaIntegration(
+            self._postMessage_lambda,
+            proxy = False,
+            passthrough_behavior = PassthroughBehavior.NEVER,
+            request_parameters = {
+                'integration.request.path.game': 'method.request.path.game',
+            },
+            request_templates = {
+                'application/json': cleandoc('''
+                    {
+                        "game": "$input.params('game')",
+                        "payload": $input.json('$')
+                    }
+                '''),
+            },
+            integration_responses=[self._messages_post_integration_response()],
+        )
+
+    def _messages_post_integration_response(self):
+        return IntegrationResponse(
+            status_code='201',
+        )
+
+    def _messages_post_method_response(self):
+        return MethodResponse(
+            status_code='201',
+            response_models={
+                'application/json': Model.EMPTY_MODEL,
+            },
         )
