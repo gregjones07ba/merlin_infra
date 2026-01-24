@@ -19,3 +19,9 @@ Deployment for Merlin gen-AI DM
 
 1. cd cdk
 1. cdk destroy
+1. Navigate to Dynamo in AWS console
+1. Tables
+1. Select the table
+1. Delete
+
+CDK will destroy most of the resources but won't destroy the database.
