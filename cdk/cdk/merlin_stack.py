@@ -9,7 +9,7 @@ from aws_cdk.aws_dynamodb import TableV2, Attribute, AttributeType
 
 from constructs import Construct
 
-API_VERSION = '19844006807'
+API_VERSION = '21322112039'
 
 class MerlinStack(Stack):
 
