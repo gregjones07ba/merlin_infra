@@ -9,7 +9,7 @@ from aws_cdk.aws_dynamodb import TableV2, Attribute, AttributeType
 
 from constructs import Construct
 
-API_VERSION = '2'
+API_VERSION = '19844006807'
 
 class MerlinStack(Stack):
 
@@ -59,7 +59,7 @@ class MerlinStack(Stack):
     def _postMessage_code(self) -> Code:
         return Code.from_bucket_v2(
             self._bucket,
-            f'dist/lambda/postMessages/versions/{API_VERSION}/lambda.zip',
+            f'dist/lambda/postMessage/versions/{API_VERSION}/lambda.zip',
         )
 
     def _create_getMessages(self) -> Function:
